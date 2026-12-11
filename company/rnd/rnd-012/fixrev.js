@@ -1,0 +1,1 @@
+const fs=require('fs');for(const f of fs.readdirSync('reviews')){const b=fs.readFileSync('reviews/'+f);if(b[0]===0xFF&&b[1]===0xFE){fs.writeFileSync('reviews/'+f,b.toString('utf16le').replace(/^﻿/,''));}}

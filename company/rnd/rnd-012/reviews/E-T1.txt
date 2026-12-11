@@ -1,0 +1,4 @@
+NO BUGS
+
+MINOR: With mergeAdjacent:true, current[1] + 1 loses precision for integers above Number.MAX_SAFE_INTEGER (e.g. [2**53, 2**53] and [2**53+2, 2**53+2] would wrongly merge). Spec does not address this.
+MINOR: opts that is a class instance (non-Object.prototype, non-null prototype) is rejected with TypeError. This is arguably correct for "plain object".

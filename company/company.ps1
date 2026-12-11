@@ -4,6 +4,7 @@
 
 .EXAMPLES
   company.ps1 delegate -Agent codex -Department engineering -Task "fix bug" -Prompt "..."
+  company.ps1 delegate -Agent antigravity -Department rnd -Task "x" -PromptFile C:\tmp\prompt.txt   # quotes kept
   company.ps1 log -Agent claude-opus -Department ceo -Task "planning" -Tokens 12000
   company.ps1 status            # budget status per agent (today)
   company.ps1 report            # full finance report + reassignment recommendations
@@ -14,6 +15,7 @@ param(
   [string]$Department = 'general',
   [string]$Task = '',
   [string]$Prompt = '',
+  [string]$PromptFile = '',          # UTF-8 file with the prompt: use it from a shell, where quotes on the command line get mangled
   [string]$Role = '',
   [int]$Tokens = 0,
   [string]$Model = '',
@@ -147,7 +149,8 @@ switch ($Command) {
 
   'delegate' {
     if (-not $Agent) { throw '-Agent required (codex|antigravity|kimi)' }
-    if (-not $Prompt) { throw '-Prompt required' }
+    if ($PromptFile) { $Prompt = [IO.File]::ReadAllText((Resolve-Path $PromptFile), [Text.Encoding]::UTF8) }
+    if (-not $Prompt) { throw '-Prompt or -PromptFile required' }
     $state = Get-BudgetState $Agent
     if ($state.State -eq 'EXHAUSTED') {
       Write-Output "BUDGET_EXHAUSTED: $Agent used $($state.Used)/$($state.Budget) tokens today. Reassign to: $(Get-Fallbacks $Agent)"
@@ -167,12 +170,19 @@ switch ($Command) {
       $fullPrompt = "ROLE BRIEF:`n$roleText`n`nTASK:`n$Prompt`n`nEnd with a short report: what you did, files touched, what is unverified. Your report goes to a director for review."
       $Task = "[$Role] $Task"
     }
-    $safePrompt = $fullPrompt -replace '"', "'"
+    # Quote-safe native argument (rnd-012 found that replacing " with ' corrupted specs and code). Windows PowerShell 5.1
+    # does not escape embedded quotes for native exes, so apply the MSVC argv rules; PS 7.3+ (Standard mode) does it itself.
+    $safePrompt = $fullPrompt
+    if ($PSVersionTable.PSVersion.Major -lt 7 -or "$PSNativeCommandArgumentPassing" -eq 'Legacy') {
+      $safePrompt = [regex]::Replace($safePrompt, '(\\*)"', { param($m) ($m.Groups[1].Value * 2) + '\"' })
+      $safePrompt = [regex]::Replace($safePrompt, '(\\+)$', { param($m) $m.Groups[1].Value * 2 })
+    }
 
     if ($Agent -eq 'local') {
       # Local model via Ollama REST API: free, private, real token counts.
-      $model = if ($env:COMPANY_LOCAL_MODEL) { $env:COMPANY_LOCAL_MODEL } else { 'gemma3:12b' }
-      $body = @{ model = $model; prompt = $fullPrompt; stream = $false; options = @{ num_ctx = 8192 } } | ConvertTo-Json -Depth 3
+      # rnd-015 (2026-12-12): Nemotron 3.5 Bolt replaced Gemma 3 12B; fallback: COMPANY_LOCAL_MODEL=gemma3:12b
+      $model = if ($env:COMPANY_LOCAL_MODEL) { $env:COMPANY_LOCAL_MODEL } else { 'nemotron-3.5-bolt:e4b-q4_K_M' }
+      $body = @{ model = $model; prompt = $fullPrompt; stream = $false; think = $false; options = @{ num_ctx = 8192 } } | ConvertTo-Json -Depth 3
       $bytes = [System.Text.Encoding]::UTF8.GetBytes($body)
       try {
         $r = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/generate' -Method Post -Body $bytes -ContentType 'application/json; charset=utf-8' -TimeoutSec ([Math]::Max($TimeoutSec, 600))

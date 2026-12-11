@@ -50,12 +50,8 @@ function Register-Resume([datetime]$at, [string]$why) {
   $ErrorActionPreference = 'Continue'
   $ps = (Get-Command powershell.exe).Source
   $tr = "`"$ps`" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" -Project `"$Project`" -Model $Model"
-  & schtasks.exe /Create /F /SC ONCE /TN $taskName /TR $tr /SD $at.ToString('dd.MM.yyyy') /ST $at.ToString('HH:mm') 2>&1 | Out-Null
-  if ($LASTEXITCODE -ne 0) {
-    # date format differs by locale; retry with ISO-like US format
-    & schtasks.exe /Create /F /SC ONCE /TN $taskName /TR $tr /SD $at.ToString('MM/dd/yyyy') /ST $at.ToString('HH:mm') 2>&1 | Out-Null
-  }
-  Write-Log ("schtasks exit {0}" -f $LASTEXITCODE)
+  $null = Register-ScheduledTask -TaskName $taskName -Force -Action (New-ScheduledTaskAction -Execute $ps -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" -Project `"$Project`" -Model $Model") -Trigger (New-ScheduledTaskTrigger -Once -At $at) -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries)   # StartWhenAvailable: runs after a missed start (PC asleep)
+  Write-Log ("resume task registered: {0}" -f [bool](Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue))
   $ErrorActionPreference = 'Stop'
 }
 
@@ -105,7 +101,8 @@ while ($true) {
   $job = Start-Job -ArgumentList $Project, $instruction, $Model, $outFile -ScriptBlock {
     param($Project, $instruction, $Model, $outFile)
     Set-Location $Project
-    $instruction | & claude -p --model $Model --permission-mode auto --output-format json 2>&1 | Out-File -FilePath $outFile -Encoding utf8
+    $claudeExe = (Get-Command claude -ErrorAction SilentlyContinue).Source; if (-not $claudeExe) { $claudeExe = Join-Path $env:USERPROFILE '.local\bin\claude.exe' }
+    $instruction | & $claudeExe -p --model $Model --permission-mode auto --output-format json 2>&1 | Out-File -FilePath $outFile -Encoding utf8
   }
   if (-not (Wait-Job $job -Timeout ($PackageTimeoutMin * 60))) {
     Stop-Job $job; Write-Log "STOP: package exceeded $PackageTimeoutMin min (killed). Check $outFile."; break

@@ -1,0 +1,38 @@
+const { load, run, assert } = require('./harness');
+const { evaluate: ev } = load();
+const eq = (e, x, vars) => { const r = ev(e, vars); assert.ok(Object.is(r, x) || (typeof r === 'number' && Math.abs(r - x) < 1e-12 && x !== 0), `${e} => ${r}, expected ${x}`); };
+const thr = (e, E, vars) => assert.throws(() => ev(e, vars), err => err instanceof E, `${e} should throw ${E.name}`);
+run([
+  ['basic arithmetic', () => { eq('1+2*3', 7); eq('(1+2)*3', 9); eq('10-4-3', 3); eq('2*3+4*5', 26); eq('  1 +\t2\n', 3); }],
+  ['division and modulo', () => { eq('7/2', 3.5); eq('8/4/2', 1); eq('7//2', 3); eq('-7//2', -4); eq('7//-2', -4); eq('7%3', 1); eq('-7%2', -1); eq('7%-2', 1); eq('5.5//2', 2); }],
+  ['left assoc chain mixed', () => { eq('100/10*5', 50); eq('100//7%4', 2); eq('2-3+4', 3); eq('20%7*2', 12); }],
+  ['power right assoc', () => { eq('2^3^2', 512); eq('(2^3)^2', 64); eq('2^0', 1); eq('0^0', 1); eq('4^0.5', 2); }],
+  ['unary minus vs power', () => { eq('-2^2', -4); eq('(-2)^2', 4); eq('2^-2', 0.25); eq('2^-2^2', 0.0625); eq('-2^-2', -0.25); eq('-(2)^2', -4); }],
+  ['multiple unary', () => { eq('--2', 2); eq('-+-2', 2); eq('+-2', -2); eq('- - 3', 3); eq('---3', -3); }],
+  ['unary after binary', () => { eq('2*-3', -6); eq('2--3', 5); eq('2+-3', -1); eq('2/-4', -0.5); eq('-2*3', -6); eq('-2*-3', 6); eq('1 - -1 - -1', 3); }],
+  ['unary and mult precedence with power', () => { eq('2*3^2', 18); eq('-3^2*2', -18); eq('2^3*2', 16); eq('-2^2+10', 6); }],
+  ['numbers', () => { eq('007', 7); eq('.5+.5', 1); eq('1.50', 1.5); eq('0.1*10', 1); eq('12.25*4', 49); }],
+  ['bad number literals', () => { for (const e of ['5.', '1..2', '1.2.3', '.', '5.+1', '.5.5']) thr(e, SyntaxError); }],
+  ['no exponent notation', () => { thr('1e3', SyntaxError); thr('2e', SyntaxError); eq('2*e', 6, { e: 3 }); }],
+  ['variables', () => { eq('x+y*2', 11, { x: 1, y: 5 }); eq('_a1 + B_2', 3, { _a1: 1, B_2: 2 }); eq('x^2', 9, { x: -3 }); eq('x', 4, { x: 4 }); eq('-x', -4, { x: 4 }); }],
+  ['unknown identifiers', () => { thr('foo', ReferenceError); thr('x+1', ReferenceError, { y: 1 }); thr('toString', ReferenceError); thr('constructor', ReferenceError); thr('X', ReferenceError, { x: 1 }); thr('__proto__', ReferenceError); }],
+  ['inherited vars ignored', () => { thr('z', ReferenceError, Object.create({ z: 5 })); eq('z', 5, Object.assign(Object.create({ z: 1 }), { z: 5 })); }],
+  ['bad variable values', () => { thr('x', TypeError, { x: '5' }); thr('x', TypeError, { x: NaN }); thr('x', TypeError, { x: Infinity }); thr('x', TypeError, { x: null }); eq('1', 1, { x: '5' }); eq('0*1', 0, { x: NaN }); }],
+  ['functions', () => { eq('abs(-3)', 3); eq('abs(3-10)*2', 14); eq('sqrt(16)', 4); eq('min(3,1,2)', 1); eq('max(3,1,2)', 3); eq('max(5)', 5); eq('min(1, max(2, 3))', 1); eq('max(2^2, 3)+1', 5); eq('abs(-x)', 2, { x: 2 }); eq('-abs(-3)', -3); eq('abs(-2)^2', 4); }],
+  ['function arity', () => { thr('abs(1,2)', TypeError); thr('sqrt(1,2)', TypeError); thr('abs(1,)', SyntaxError); thr('sqrt(1,2,3)', TypeError); }],
+  ['empty args are syntax errors', () => { thr('abs()', SyntaxError); thr('max()', SyntaxError); thr('foo()', SyntaxError); thr('max(1,)', SyntaxError); thr('max(,1)', SyntaxError); thr('max(1,,2)', SyntaxError); }],
+  ['unknown function and name use', () => { thr('foo(1)', ReferenceError); thr('Abs(1)', ReferenceError); thr('abs', ReferenceError); thr('abs + 1', ReferenceError); eq('abs + 1', 3, { abs: 2 }); thr('x(2)', ReferenceError, { x: 3 }); eq('abs(x)', 3, { abs: 99, x: -3 }); }],
+  ['empty and whitespace input', () => { thr('', SyntaxError); thr('   ', SyntaxError); thr('\n\t', SyntaxError); }],
+  ['empty parens', () => { thr('()', SyntaxError); thr('1+()', SyntaxError); thr('( )', SyntaxError); thr('2*()', SyntaxError); }],
+  ['trailing and leading operators', () => { for (const e of ['1+', '1-', '2*', '1^', '-', '+', '*2', '/2', '^2', '%3', '//2', '1 +* 2', '1 */ 2', '1+*2', '2^', '(1+)', '(*2)']) thr(e, SyntaxError); }],
+  ['unbalanced parens', () => { for (const e of ['(1+2', '1+2)', '((1)', '(1))', ')', '(', '1+(2*3']) thr(e, SyntaxError); }],
+  ['adjacent operands', () => { for (const e of ['1 2', '2 (3)', '(1)(2)', '(1) 2', 'x y', '1 x', 'x 1', '3 abs(1)']) thr(e, SyntaxError, { x: 1, y: 2 }); }],
+  ['invalid characters', () => { for (const e of ['1 $ 2', '1 # 2', 'x = 1', '1 ! 2', '1 & 2', '2 ** 2', '"a"', '1;2']) thr(e, SyntaxError, { x: 1 }); }],
+  ['division by zero', () => { thr('1/0', RangeError); thr('1//0', RangeError); thr('1%0', RangeError); thr('1/(2-2)', RangeError); thr('0/0', RangeError); thr('5/-0', RangeError); thr('x/y', RangeError, { x: 1, y: 0 }); }],
+  ['non finite results', () => { thr('10^400', RangeError); thr('(-8)^(1/3)', RangeError); thr('sqrt(-1)', RangeError); thr('0^-1', RangeError); thr('(10^200)*(10^200)', RangeError); eq('2^0.5*2^0.5', 2); }],
+  ['syntax error wins over eval errors', () => { thr('1/0 +', SyntaxError); thr('foo +', SyntaxError); thr('sqrt(-1) )', SyntaxError); thr('1/0 + (', SyntaxError); thr('x + 1 2', SyntaxError, { x: 'bad' }); thr('abs(1,2) +', SyntaxError); }],
+  ['left to right error order', () => { thr('1/0 + foo', RangeError); thr('foo + 1/0', ReferenceError); thr('max(foo, 1/0)', ReferenceError); thr('max(1/0, foo)', RangeError); thr('foo ^ (1/0)', ReferenceError); thr('(1/0) ^ foo', RangeError); thr('x + y', TypeError, { x: 'a' }); thr('y + x', ReferenceError, { x: 'a' }); }],
+  ['negative zero normalised', () => { assert.ok(Object.is(ev('0 * -1'), 0)); assert.ok(Object.is(ev('-0'), 0)); assert.ok(Object.is(ev('-x', { x: 0 }), 0)); assert.ok(Object.is(ev('0 // 5 * -1'), 0)); assert.ok(Object.is(ev('-0 % 3'), 0)); }],
+  ['non string expr', () => { thr(undefined, TypeError); thr(5, TypeError); thr(null, TypeError); thr(['1'], TypeError); }],
+  ['nested parens and mixed', () => { eq('((((1))))', 1); eq('(1+(2*(3-(4/2))))', 3); eq('2*(3+4)^2', 98); eq('-(1+2)^2', -9); eq('(-1)^3', -1); eq('max(1,2)*min(3,4)-abs(-1)', 5); }],
+]);

@@ -88,7 +88,7 @@ Reason: subscription does not include Kimi Code access (HTTP 403). Role files ar
 The Kimi rows in the tables above are invalid.
 
 ## Additional decision: local model hired (CEO, rnd-003, 2026-11-20)
-Agent `local` = Ollama + Gemma 3 12B (Q4_K_M, 100% GPU on RTX 3060). Free, no quota, data never leaves the machine, actual token count.
+Agent `local` = Ollama + Nemotron 3.5 Bolt e4b q4_K_M (rnd-015, 2026-12-12: Gemma-level quality at 3-7x speed; Gemma 3 12B = fallback until 2026-12-19) (100% GPU on RTX 3060). Free, no quota, data never leaves the machine, actual token count.
 rnd-003 (Codex blind scoring, n=1): translation local 4.3 vs Haiku 3.7; bulk description local 2.0 (wrote in English) vs Haiku 5.0; summary local 3.3 (skipped details) vs Haiku 5.0.
 | Model | Role | Director | Reviewer | Fallback |
 |---|---|---|---|---|

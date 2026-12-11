@@ -1,0 +1,5 @@
+NO BUGS
+
+MINOR: isPlainObject uses Object.prototype.toString, so class instances are accepted as options, stackLimits, ops entries or opts. Spec says "plain object".
+MINOR: A stackLimits key of "" throws TypeError (from validateItem). The spec says invalid limits give RangeError, so this is ambiguous and an edge case.
+MINOR: transfer's opts.partial is not validated as boolean. A truthy non-boolean acts as true. opts: null throws TypeError because the default only applies to undefined. Spec is silent on both.

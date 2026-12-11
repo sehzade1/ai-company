@@ -1,0 +1,6 @@
+NO BUGS
+
+I traced these cases by hand and all match the spec: "", "\n", "a\n\n", "a\n\nb", "a,", ",a", "a,\n", lone \r in unquoted and quoted data, a closing quote followed by a lone \r (SyntaxError), a BOM-only text, and a quoted field at end of text.
+
+MINOR: A delimiter that is one code point but two UTF-16 units (e.g. an emoji) is rejected with RangeError because the check uses `.length !== 1`. This is arguably correct for "single character".
+MINOR: Nothing is validated about opts.delimiter === null. It is treated as an invalid delimiter (RangeError) rather than a default, which is a reasonable reading.

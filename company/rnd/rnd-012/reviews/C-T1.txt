@@ -1,0 +1,4 @@
+NO BUGS
+
+MINOR: In inclusive+mergeAdjacent mode, `last[1] + 1` loses precision for integers beyond 2^53 (e.g. [0,2**53] and [2**53+2, ...] may wrongly merge). Spec does not address unsafe integers.
+MINOR: opts validation runs before the `ranges` type check, so when both are invalid the error is still a TypeError. This is consistent with the spec, only the order is unspecified.

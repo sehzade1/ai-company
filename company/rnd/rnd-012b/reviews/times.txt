@@ -1,0 +1,10 @@
+B claude-d3-T1 38.6349609
+B claude-d1-T4 49.3532214
+B claude-d2-T3 58.8214705
+D claude-d3-T1 96.8181803
+D claude-d2-T3 101.9983071
+G gemini-d1-T4 102.8547994
+G gemini-d1-T1 104.0186885
+G gemini-d3-T3 112.6307285
+D claude-d1-T4 112.6910128
+G gemini-d2-T1 117.5401211

@@ -1,0 +1,31 @@
+const { load, run, assert, throwsT } = require('./harness');
+const { parseCsv: p } = load();
+const eq = assert.deepStrictEqual;
+run([
+  ['empty text', () => eq(p(''), [])],
+  ['simple', () => eq(p('a,b,c'), [['a', 'b', 'c']])],
+  ['two rows LF', () => eq(p('a,b\nc,d'), [['a', 'b'], ['c', 'd']])],
+  ['CRLF', () => eq(p('a,b\r\nc,d\r\n'), [['a', 'b'], ['c', 'd']])],
+  ['trailing LF no extra row', () => eq(p('a\n'), [['a']])],
+  ['blank line middle', () => eq(p('a\n\nb'), [['a'], [''], ['b']])],
+  ['just newline', () => eq(p('\n'), [['']])],
+  ['double trailing newline', () => eq(p('a\n\n'), [['a'], ['']])],
+  ['empty fields', () => { eq(p('a,,b'), [['a', '', 'b']]); eq(p('a,'), [['a', '']]); eq(p(',a'), [['', 'a']]); eq(p(','), [['', '']]); }],
+  ['quoted with delimiter', () => eq(p('"a,b",c'), [['a,b', 'c']])],
+  ['escaped quote', () => eq(p('"he said ""hi""",x'), [['he said "hi"', 'x']])],
+  ['quoted empty', () => eq(p('"",a'), [['', 'a']])],
+  ['quoted only escaped quote', () => eq(p('""""'), [['"']])],
+  ['newline inside quotes', () => eq(p('"a\nb",c\nd,e'), [['a\nb', 'c'], ['d', 'e']])],
+  ['CRLF inside quotes preserved', () => eq(p('"a\r\nb",c\r\n'), [['a\r\nb', 'c']])],
+  ['quote mid unquoted literal', () => eq(p('ab"cd,e'), [['ab"cd', 'e']])],
+  ['lone CR is data', () => eq(p('a\rb,c'), [['a\rb', 'c']])],
+  ['no trimming', () => eq(p(' a , b '), [[' a ', ' b ']])],
+  ['spaces after closing quote error', () => throwsT(() => p('"a" ,b'), SyntaxError)],
+  ['junk after closing quote', () => throwsT(() => p('"a"b,c'), SyntaxError)],
+  ['unterminated quote', () => { throwsT(() => p('"abc'), SyntaxError); throwsT(() => p('a,"b\nc'), SyntaxError); }],
+  ['BOM stripped', () => eq(p('﻿a,b'), [['a', 'b']])],
+  ['custom delimiter', () => { eq(p('a;b,c', { delimiter: ';' }), [['a', 'b,c']]); eq(p('a\tb', { delimiter: '\t' }), [['a', 'b']]); }],
+  ['quoted rows with CRLF', () => eq(p('"a"\r\n"b"'), [['a'], ['b']])],
+  ['ragged rows', () => eq(p('a\nb,c,d\n'), [['a'], ['b', 'c', 'd']])],
+  ['bad args', () => { throwsT(() => p(5), TypeError); throwsT(() => p('a', null), TypeError); throwsT(() => p('a', { delimiter: '"' }), RangeError); throwsT(() => p('a', { delimiter: 'ab' }), RangeError); throwsT(() => p('a', { delimiter: '\n' }), RangeError); throwsT(() => p('a', { delimiter: '' }), RangeError); }],
+]);

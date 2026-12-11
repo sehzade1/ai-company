@@ -1,0 +1,16 @@
+step,provider,tokens,source,wall_s
+draft claude T1-T3,claude-sonnet,54768,agent usage,29
+review C (claude on claude),claude-sonnet,58156,agent usage,31
+review E (claude on gemini),claude-sonnet,58929,agent usage,29
+fixer B,claude-sonnet,56009,agent usage,10
+fixer C,claude-sonnet,56264,agent usage,11
+fixer D,claude-sonnet,58082,agent usage,7
+fixer E,claude-sonnet,55290,agent usage,10
+gemini draft T1-T3 v1 (3 parallel),antigravity,4595,ledger estimate,74
+gemini draft T2 v2,antigravity,1251,ledger estimate,80
+review D v1 T1 T3,antigravity,4893,ledger estimate,71
+review D v1 T2 (corrupted input),antigravity,2027,ledger estimate,65
+review D v2 T2,antigravity,2317,ledger estimate,70
+review B v1 T1 T3,codex,11283,ledger real,33
+review B v1 T2 (corrupted input),codex,6479,ledger real,23
+review B v2 T2,codex,17392,ledger real,14

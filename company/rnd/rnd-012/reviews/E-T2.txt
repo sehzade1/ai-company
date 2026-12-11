@@ -1,0 +1,23 @@
+BUG 1 (critical): The quote character is the single quote (') instead of the double quote ("). It appears in the delimiter check, in the quoted-field start, in the "" escape and in the closing-quote logic.
+  Input: parseCsv('"a,b",c')
+  Expected: [["a,b","c"]]
+  Actual: [['"a','b"','c']]. The quotes are treated as literal data.
+  Input: parseCsv("'a',b")
+  Expected: [["'a","b"]]. A single quote is ordinary data.
+  Actual: [["a","b"]]. It is parsed as a quoted field.
+  Input: parseCsv('"abc')
+  Expected: SyntaxError (unterminated).
+  Actual: [['"abc']], no error.
+  Input: parseCsv("'abc")
+  Expected: [["'abc"]]
+  Actual: SyntaxError.
+
+BUG 2: The delimiter validation rejects "'" and accepts '"'.
+  Input: parseCsv('a"b', { delimiter: '"' })
+  Expected: RangeError.
+  Actual: no error.
+  Input: parseCsv("a'b", { delimiter: "'" })
+  Expected: [["a","b"]]
+  Actual: RangeError.
+
+Everything else I traced matched the spec once the quote character is fixed: BOM, CRLF and lone \r handling, trailing terminator, blank lines, empty fields, and the checks after a closing quote.

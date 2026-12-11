@@ -42,7 +42,9 @@ foreach ($d in 'roles', 'tools', 'meeting') {
 }
 Get-ChildItem (Join-Path $c 'studio-template') -File -ErrorAction SilentlyContinue | ForEach-Object { Put $_.FullName (Join-Path $Repo "company\studio-template\$($_.Name)") }
 Get-ChildItem (Join-Path $c 'rnd') -Recurse -File | Where-Object {
-  $_.Extension -in '.md', '.txt', '.csv', '.js', '.ps1', '.py', '.tsv' -and $_.Name -notmatch '^out-|log|raw|blind-map|g4-map' -and $_.Length -lt 60KB
+  $_.Extension -in '.md', '.txt', '.csv', '.js', '.ps1', '.py', '.tsv' -and $_.Name -notmatch '^out-|log|raw|blind-map|g4-map' -and $_.Length -lt 60KB -and
+  # 2026-12-12: also skip raw-output and third-party folders inside an experiment (rnd-013 vendored Kariyer code)
+  $_.FullName -notmatch '\\rnd\\[^\\]+\\(logs|vendor|out|modeltest|carriers|cases)\\'
 } | ForEach-Object { Put $_.FullName (Join-Path $Repo ('company\' + $_.FullName.Substring($c.Length + 1))) }
 
 # 3) Remove personal paths

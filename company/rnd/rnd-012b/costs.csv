@@ -1,0 +1,17 @@
+step,provider,tokens,source,wall_s
+draft claude d1 T1-T4,claude-sonnet,77981,agent usage,142
+draft claude d2 T1-T4,claude-sonnet,79763,agent usage,149
+draft claude d3 T1-T4,claude-sonnet,82046,agent usage,165
+review C (claude on claude),claude-sonnet,75089,agent usage,92
+review E (claude on gemini),claude-sonnet,95614,agent usage,177
+fixer B,claude-sonnet,58350,agent usage,13
+fixer C,claude-sonnet,66699,agent usage,23
+fixer D,claude-sonnet,61175,agent usage,20
+fixer E,claude-sonnet,59930,agent usage,19
+fixer G,claude-sonnet,62222,agent usage,15
+gemini drafts 12 calls (ledger),antigravity,41305,ledger estimate,~450 (6 parallel)
+gemini drafts 12 calls (real non-cache in+out),antigravity,779636,usage delta,
+gemini reviews D 3 calls (ledger),antigravity,11851,ledger estimate,~110
+gemini reviews G 4 calls (ledger),antigravity,18114,ledger estimate,~118
+gemini reviews D+G 7 calls (real non-cache in+out),antigravity,194941,usage delta,
+codex reviews B 3 calls (ledger = real non-cache),codex,49217,ledger,~59

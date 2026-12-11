@@ -11,7 +11,7 @@ Read first: `{{HOME}}\.claude\company\ORG.md` (structure, rules), `meeting\decis
 1. **Plan**: split the project into subtasks; map each to a role from decision.md. Trivial tasks: do directly.
 2. **Finance check**: `powershell -ExecutionPolicy Bypass -File {{HOME}}\.claude\company\company.ps1 status`. Respect WARNING/CRITICAL/EXHAUSTED (use the role's fallback).
 3. **Brief the Director** for each department involved (subagents `director-engineering`, `director-creative`, `director-operations`). Give them the subtasks, roles, output directory and acceptance criteria. Directors dispatch workers:
-   - External worker: `company.ps1 delegate -Agent <codex|antigravity|local> -Role <role> -Department <dept> -Task "<label>" -Prompt "<spec, no double quotes>"` (exit 75 = budget exhausted → fallback; other non-zero codes are the agent's own errors).
+   - External worker: `company.ps1 delegate -Agent <codex|antigravity|local> -Role <role> -Department <dept> -Task "<label>" -Prompt "<spec>"` (if the spec has double quotes or code, write it to a UTF-8 file and pass `-PromptFile <path>` instead; quotes are kept since 2026-12-04, rnd-012) (exit 75 = budget exhausted → fallback; other non-zero codes are the agent's own errors).
    - Claude worker: subagent `worker-claude-<role>`; log usage with `company.ps1 log -Agent claude-sonnet -Department <dept> -Task "<label>" -Tokens <n>`.
    - Unproven roles (3d-modeler) and Kimi roles: check roster.md; use the stand-in/fallback if the pilot has not passed.
    - E2E/real-user testing: TestSprite vendor via `worker-claude-test-writer` — only on projects where the user approved TestSprite (cloud upload + credits). Ask the user once per project if not stated.

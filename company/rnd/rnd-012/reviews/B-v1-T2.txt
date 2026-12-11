@@ -1,0 +1,5 @@
+- **BLOCKER — module syntax error:** The apostrophe literals are written as `'''` in delimiter validation and quoted-field handling. For example, loading the module to call `parseCsv('a,b')` fails with `SyntaxError`; expected `[['a','b']]`. The module cannot be used until these literals are valid JavaScript.
+
+**REPORT:** Reviewed the implementation against the spec. Files touched: none. Verified by static inspection; runtime behavior is unverified because the module does not parse.
+--- TIME: 22.9 s; model: gpt-6-luna effort: high ---
+--- FINANCE: codex 6479/250000 tokens today (2.6%, ok) ---

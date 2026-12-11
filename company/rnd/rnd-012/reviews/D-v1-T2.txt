@@ -1,0 +1,27 @@
+VERDICT: reject
+SUMMARY: The module fails to parse in JavaScript because four single-quote comparisons/assignments use invalid `'''` literals instead of `'\''` or `"'"`, crashing on load. Assuming those quote literals are corrected, the remaining parsing logic matches the specification, with three minor code-quality notes.
+
+VERIFIED:
+- Manually traced the provided code line-by-line against every requirement in the T2 CSV parser spec (`isPlainObject`, `opts`/`delimiter` validation, BOM stripping, quoted/unquoted fields, `''` escaping, `\n`/`\r\n`/lone `\r` handling, trailing terminators, empty fields, and error types).
+
+UNVERIFIED:
+- Runtime execution and unit tests: no test output or workspace file path was provided, and no commands were run in this environment.
+
+PROBLEMS:
+1. **Unescaped single-quote string literals cause immediate parse crash** (lines 16, 32, 37, 38: `d === '''`, `text[i] === '''`, `c === '''`, `text[i + 1] === '''`, `field += '''`).
+   - Failing input: Any module load or call, e.g. `parseCsv('a,b')`.
+   - Expected: Returns `[['a', 'b']]`.
+   - Actual: Crashes at module load with `SyntaxError` (`'''` is parsed as `''` followed by an unterminated `'`).
+   - Fix: Replace `'''` with `'\''` (or `"'"`) at lines 16, 32, 37, and 38.
+2. **MINOR:** `endedRecord` (declared line 29, assigned lines 60, 63, 67) is never read; remove it.
+3. **MINOR:** `opts.delimiter` is read twice (line 14 and line 15); assign `const d = opts.delimiter;` once before checking `!== undefined` to avoid double property/getter access.
+4. **MINOR:** Quoted fields build strings via single-character concatenation (`field += c` on line 40); slicing spans between escaped quotes avoids per-character allocation on large fields.
+
+NEXT: Have a different coding worker (e.g., Codex or Claude) replace the invalid `'''` literals (and optionally address the MINOR items), then have the General Manager run a test suite covering all spec cases and attach the output for re-review.
+
+ESCALATE_TO_CEO: none
+
+---
+**Report:** Reviewed the provided `parseCsv` implementation line-by-line against the T2 specification; identified 1 blocking `SyntaxError` bug (`'''` literals) and 3 `MINOR` items. Files touched: none (review only). Unverified: runtime execution and automated test results, as no test run output was attached and no commands were executed.
+--- TIME: 64.5 s; model: gemini-4-hydrogen-high effort: default ---
+--- FINANCE: antigravity 6622/500000 tokens today (1.3%, ok) ---

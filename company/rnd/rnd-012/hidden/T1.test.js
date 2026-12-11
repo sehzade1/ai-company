@@ -1,0 +1,31 @@
+const { load, run, assert, throwsT } = require('./harness');
+const { mergeRanges: m } = load();
+const eq = assert.deepStrictEqual;
+run([
+  ['empty', () => eq(m([]), [])],
+  ['single', () => eq(m([[1, 2]]), [[1, 2]])],
+  ['overlap', () => eq(m([[1, 3], [2, 5]]), [[1, 5]])],
+  ['unsorted input', () => eq(m([[8, 9], [1, 3], [2, 4]]), [[1, 4], [8, 9]])],
+  ['contained keeps max end', () => eq(m([[1, 10], [2, 3], [4, 5]]), [[1, 10]])],
+  ['inclusive shared point merges', () => eq(m([[1, 3], [3, 5]]), [[1, 5]])],
+  ['inclusive adjacent ints not merged by default', () => eq(m([[1, 3], [4, 5]]), [[1, 3], [4, 5]])],
+  ['mergeAdjacent merges', () => eq(m([[1, 3], [4, 5]], { mergeAdjacent: true }), [[1, 5]])],
+  ['mergeAdjacent gap of 2 not merged', () => eq(m([[1, 3], [5, 6]], { mergeAdjacent: true }), [[1, 3], [5, 6]])],
+  ['mergeAdjacent non-integer RangeError', () => throwsT(() => m([[1.5, 3]], { mergeAdjacent: true }), RangeError)],
+  ['exclusive touching merges', () => eq(m([[1, 3], [3, 5]], { endInclusive: false }), [[1, 5]])],
+  ['exclusive empty dropped', () => eq(m([[2, 2], [4, 6]], { endInclusive: false }), [[4, 6]])],
+  ['exclusive empty in middle dropped not bridging', () => eq(m([[1, 2], [3, 3], [5, 6]], { endInclusive: false }), [[1, 2], [5, 6]])],
+  ['exclusive mergeAdjacent noninteger ok', () => eq(m([[0.5, 1.5], [1.5, 2]], { endInclusive: false, mergeAdjacent: true }), [[0.5, 2]])],
+  ['exclusive adjacent ints not merged by gap', () => eq(m([[1, 3], [4, 5]], { endInclusive: false, mergeAdjacent: true }), [[1, 3], [4, 5]])],
+  ['inclusive point kept', () => eq(m([[5, 5]]), [[5, 5]])],
+  ['point inside range absorbed', () => eq(m([[1, 9], [5, 5]]), [[1, 9]])],
+  ['negative and float', () => eq(m([[-3.5, -1], [-2, 0.5]]), [[-3.5, 0.5]])],
+  ['no mutation', () => { const a = [[5, 6], [1, 2]]; const c = JSON.stringify(a); const r = m(a); assert.strictEqual(JSON.stringify(a), c); r[0][0] = 99; assert.strictEqual(JSON.stringify(a), c); }],
+  ['result arrays are new when unmerged', () => { const a = [[1, 2]]; const r = m(a); assert.notStrictEqual(r[0], a[0]); }],
+  ['non-array TypeError', () => throwsT(() => m('x'), TypeError)],
+  ['bad element TypeError', () => { throwsT(() => m([[1]]), TypeError); throwsT(() => m([[1, 2, 3]]), TypeError); throwsT(() => m([['1', 2]]), TypeError); throwsT(() => m([5]), TypeError); throwsT(() => m([[NaN, 2]]), TypeError); throwsT(() => m([[1, Infinity]]), TypeError); }],
+  ['start>end RangeError', () => throwsT(() => m([[3, 1]]), RangeError)],
+  ['invalid later element still throws', () => throwsT(() => m([[1, 2], [3, 3], [9, 1]], { endInclusive: false }), RangeError)],
+  ['structure TypeError before RangeError', () => throwsT(() => m([[3, 1], 'x']), TypeError)],
+  ['opts validation', () => { throwsT(() => m([], null), TypeError); throwsT(() => m([], { endInclusive: 1 }), TypeError); throwsT(() => m([], { mergeAdjacent: 'y' }), TypeError); throwsT(() => m([], []), TypeError); eq(m([], undefined), []); eq(m([[1, 2]], { endInclusive: undefined }), [[1, 2]]); }],
+]);

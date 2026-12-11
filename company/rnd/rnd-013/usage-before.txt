@@ -1,0 +1,23 @@
+﻿=== REAL USAGE (ccusage, local CLI logs) ===
+Today:
+
+Agent        Input Output CacheWrite CacheRead    Total ApiEquivUSD
+-----        ----- ------ ---------- ---------    ----- -----------
+claude         340 183248    1330148  32569209 34082945        9,64
+codex                                                             0
+antigravity 322753   5674          0   2542838  2948627           0
+
+
+
+Last 7 days:
+
+Agent          Input  Output CacheWrite CacheRead     Total ApiEquivUSD
+-----          -----  ------ ---------- ---------     ----- -----------
+claude          5574 2919292   16448204 479462290 498835360      155,91
+codex         364890   31191          0   1856384   2252465        0,07
+antigravity 13283748  950282          0 249241355 264336377         0,2
+
+
+
+ApiEquivUSD = what the tokens would cost on the pay-as-you-go API; on subscriptions it is not billed. Antigravity models are unpriced. Ledger budgets (status/report) are per-task estimates; use these numbers for real load.
+

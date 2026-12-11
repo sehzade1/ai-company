@@ -1,0 +1,7 @@
+NO BUGS
+
+I checked own-property limits (the Map ignores "constructor" and "toString"), add/remove slot order, batch rollback by restoring a snapshot, and transfer ordering (insufficient before no space, partial with 0 capacity returns 0). All match the spec.
+
+MINOR: Constructor error precedence is unspecified. A bad slots or defaultStack (RangeError) is reported before a non-object stackLimits (TypeError).
+MINOR: batch() accepts an op that is an array or other non-plain object and reports 'bad op' only because op is undefined. This is fine.
+MINOR: Inventory.transfer validates item and qty (TypeError/RangeError) before opts, and after the same-inventory check. The order is unspecified.

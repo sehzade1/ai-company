@@ -1,0 +1,26 @@
+VERDICT: accept
+SUMMARY: Static inspection of `parseCsv` and `isPlainObject` against the specification found no real bugs, spec deviations, or crash paths. Three minor code-quality/performance notes are listed below; runtime test execution remains unverified.
+VERIFIED:
+- By line-by-line static inspection of the provided CommonJS module (`parseCsv`, `isPlainObject`) against every spec requirement:
+  - Exports `{ parseCsv }` with no external packages.
+  - Argument validation: non-string `text` throws `TypeError`; non-`undefined` non-plain-object `opts` (`null`, arrays, primitives, class/built-in instances) throws `TypeError`; `opts.delimiter` defaulting to `','` and rejecting non-strings, length !== 1, `"`, `\r`, or `\n` with `RangeError`.
+  - Leading BOM (`0xFEFF`) stripped once at index 0; empty input (and BOM-only input) returns `[]`.
+  - Record separation on `\n` and `\r\n`, with lone `\r` preserved as ordinary data in unquoted fields and rejected as trailing non-separator data after closing quotes.
+  - Quoted vs unquoted field rules: unquoted `"` preserved literally; quoted fields preserve delimiters, `\r`, `\n`, `\r\n`, unescape `""` to `"`, throw `SyntaxError` when unterminated or followed by anything other than delimiter, `\n`, `\r\n`, or EOF.
+  - Empty fields, blank lines (`"\n"`, `"a\n\nb"`, `"a\n\n"`), trailing delimiter (`"a,"`), single trailing record terminator suppression, no whitespace trimming, and uneven row lengths all match the spec examples.
+UNVERIFIED:
+- No test suite output or Node.js runtime execution log was attached, and no commands can be executed in this review environment, so runtime behavior is unverified by execution.
+PROBLEMS:
+No real bugs found.
+1. MINOR (`parseCsv`): `endedRecord` is initialized (`let endedRecord = false;`) and set to `true` in three places but never read. Fix: remove the unused `endedRecord` variable.
+2. MINOR (`parseCsv`): `opts.delimiter` is accessed twice (`if (opts.delimiter !== undefined)` then `const d = opts.delimiter`). Fix: read `const d = opts.delimiter;` once before checking `d !== undefined` to avoid double evaluation on getter properties.
+3. MINOR (`parseCsv`): Quoted fields accumulate characters one-by-one via `field += c`. Fix: track slice boundaries between `"` characters and append slices with `text.slice(...)` if large quoted fields are expected.
+NEXT: General Manager should run a Node.js unit test suite covering all spec edge cases (BOM, CRLF vs lone CR, escaped quotes, syntax errors, invalid `opts`/`delimiter`, empty inputs, trailing delimiters/newlines) to verify runtime behavior; optionally have a different worker clean up the unused `endedRecord` variable.
+ESCALATE_TO_CEO: none
+
+Report:
+- What I did: Reviewed the inline `parseCsv` CommonJS implementation line-by-line against every clause of the T2 CSV parser specification.
+- Files touched: None (read-only review; no files or commands executed).
+- What is unverified: Actual Node.js runtime execution and automated test pass/fail results, as no test output was provided and command execution is unavailable here.
+--- TIME: 69.6 s; model: gemini-4-hydrogen-high effort: default ---
+--- FINANCE: antigravity 13832/500000 tokens today (2.8%, ok) ---

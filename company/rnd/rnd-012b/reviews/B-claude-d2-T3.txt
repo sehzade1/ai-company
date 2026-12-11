@@ -1,0 +1,7 @@
+### SHOULD-FIX
+
+- [claude-d2-T3.js:80]({{HOME}}/.claude/company/rnd/rnd-012b/drafts/claude-d2-T3.js:80) — `Date.UTC` treats years 0–99 as 1900–1999. For `nextRun('0 0 1 1 *', new Date('0050-01-01T00:00:00Z'))`, the expected result is `0051-01-01T00:00:00.000Z`; the search starts around 1950, beyond its year-0060 limit, and returns `null`. The same year conversion is used when skipping months at line 88.
+
+REPORT: I statically reviewed the implementation against the supplied spec. No files were changed. I did not run code; the finding is based on JavaScript `Date.UTC` year handling.
+--- TIME: 58.6 s; model: gpt-6-luna effort: high ---
+--- FINANCE: codex 49217/250000 tokens today (19.7%, ok) ---
