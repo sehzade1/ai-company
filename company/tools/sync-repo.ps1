@@ -37,8 +37,9 @@ Get-ChildItem (Join-Path $h 'agents') -Filter *.md | Where-Object { $_.Name -mat
 
 # 2) Company files
 foreach ($f in 'ORG.md', 'roster.md', 'budgets.json', 'company.ps1', 'THIRD_PARTY_NOTICES.md') { Put (Join-Path $c $f) (Join-Path $Repo "company\$f") }
+# 2026-12-14: backup copies (*.bak*) are never published
 foreach ($d in 'roles', 'tools', 'meeting') {
-  Get-ChildItem (Join-Path $c $d) -Recurse -File | ForEach-Object { Put $_.FullName (Join-Path $Repo ('company\' + $_.FullName.Substring($c.Length + 1))) }
+  Get-ChildItem (Join-Path $c $d) -Recurse -File | Where-Object { $_.Name -notmatch '\.bak' } | ForEach-Object { Put $_.FullName (Join-Path $Repo ('company\' + $_.FullName.Substring($c.Length + 1))) }
 }
 Get-ChildItem (Join-Path $c 'studio-template') -File -ErrorAction SilentlyContinue | ForEach-Object { Put $_.FullName (Join-Path $Repo "company\studio-template\$($_.Name)") }
 Get-ChildItem (Join-Path $c 'rnd') -Recurse -File | Where-Object {

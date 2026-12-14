@@ -8,9 +8,12 @@
   company.ps1 log -Agent claude-opus -Department ceo -Task "planning" -Tokens 12000
   company.ps1 status            # budget status per agent (today)
   company.ps1 report            # full finance report + reassignment recommendations
+  company.ps1 projects [-Name knmaster]   # each project's last sessions + exact resume command
+  company.ps1 health            # weekly maintenance report (read-only)
+  company.ps1 handoff -Project D:\Projects\x   # zip for another person, secrets left out, privacy scan
 #>
 param(
-  [Parameter(Position = 0, Mandatory = $true)][ValidateSet('delegate', 'log', 'status', 'report', 'usage')][string]$Command,
+  [Parameter(Position = 0, Mandatory = $true)][ValidateSet('delegate', 'log', 'status', 'report', 'usage', 'projects', 'health', 'handoff')][string]$Command,
   [string]$Agent,
   [string]$Department = 'general',
   [string]$Task = '',
@@ -20,7 +23,9 @@ param(
   [int]$Tokens = 0,
   [string]$Model = '',
   [string]$Effort = '',
-  [int]$TimeoutSec = 120
+  [int]$TimeoutSec = 120,
+  [string]$Name = '',              # projects: filter by project name
+  [string]$Project = ''            # handoff: project folder to zip
 )
 
 $ErrorActionPreference = 'Stop'
@@ -95,6 +100,10 @@ function Get-RealUsage([string]$since) {
 }
 
 switch ($Command) {
+
+  'projects' { & (Join-Path $Home_ 'tools\projects.ps1') -Name $Name; return }
+  'health'   { & (Join-Path $Home_ 'tools\health.ps1'); return }
+  'handoff'  { if (-not $Project) { throw '-Project required' }; & (Join-Path $Home_ 'tools\handoff.ps1') -Project $Project; return }
 
   'log' {
     if (-not $Agent) { throw '-Agent required' }

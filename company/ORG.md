@@ -97,3 +97,9 @@ Gemini (role `antigravity/producer`) reads the user's master list, the checkpoin
 
 ## Structure update 2026-11-27: General Manager + Gemini directors
 The weekly Claude limit was hit after ~317 USD API-equivalent in 5 days; 63% of the game session's cost was the Opus main session re-reading a growing context in one long autonomous loop. New structure: CEO = Claude Opus (strategy, escalations only); **General Manager = Claude Sonnet** (runs the loop and carries the work, one package per fresh headless session: `tools\loop-runner.ps1`); **Directors = Gemini** (role files `roles\antigravity\director-*.md`; Claude `director-*` subagents are fallback only). Weekly brake: `budgets.json` claudeWeekly.loopBrakeUsd = 200 per rolling 7 days.
+
+## Operations tools (2026-12-13)
+- `company.ps1 projects [-Name x]`: each project's last sessions and the exact `cd /d <start folder> && claude --resume <id>` command. `--resume` lists only sessions started in the current folder; sessions are matched to projects by cwd and touched file paths.
+- Conflict guard: global PreToolUse hook (`tools\guard.mjs`, Node) on Edit/Write. If another session touched the same project (git root, else the file's folder) in the last 20 min, the user is asked before writing. Fails open; off with `COMPANY_GUARD=off`. Not covered: writes made through Bash.
+- `company.ps1 handoff -Project <dir>`: zip for another person (`D:\Projects\_handoff`); leaves out node_modules/.git/keys/.env/build output, privacy scan stops it unless `-Force`.
+- `company.ps1 health`: weekly read-only maintenance report (disk, key backups via `_keys\YEDEK.txt`, repos without an off-PC copy or behind remote, duplicate repo copies, Ollama update, caches, due lines of `reminders.txt`). Saved to `work\health\`. Cleaning or installing needs the user's OK.

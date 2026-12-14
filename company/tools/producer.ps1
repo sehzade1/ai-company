@@ -34,6 +34,13 @@ if ($list.Length -gt $MaxListChars) { $list = $list.Substring(0, $MaxListChars) 
 $active = Read-Opt (Join-Path $Project 'production\session-state\active.md')
 if ($active -match '(?s)<!-- CHECKPOINT -->(.*?)<!-- /CHECKPOINT -->') { $active = $Matches[1].Trim() }
 $pending = Read-Opt (Join-Path $Project 'production\bekleyen-kararlar.md')
+# Windows command lines max out near 32k chars (agy gets the prompt as an argument; quotes get escaped and grow it).
+# Keep the open decisions in full, but only the newest part of the long 'Verildi' history.
+if ($pending -match '(?s)^(.*?)(\r?\n## Verildi\r?\n)(.*)$') {
+  $hist = $Matches[3]
+  if ($hist.Length -gt 2500) { $hist = $hist.Substring(0, 2500) + "`n[...older decisions omitted]" }
+  $pending = $Matches[1] + $Matches[2] + $hist
+}
 $report = Read-Opt (Join-Path $pdir 'last-report.md')
 if ($report.Length -gt 6000) { $report = $report.Substring(0, 6000) + "`n[...truncated]" }
 
@@ -72,6 +79,12 @@ $(if ($report) { $report } else { '(none yet: this is the first call)' })
 "@
 }
 
+# Final guard: keep the whole prompt under ~24k chars by shrinking the master list (the biggest part)
+$maxTask = 24000
+if ($task.Length -gt $maxTask -and $list.Length -gt 4000) {
+  $cut = [math]::Min($list.Length - 4000, $task.Length - $maxTask)
+  $task = $task.Replace($list, $list.Substring(0, $list.Length - $cut) + "`n[...truncated]")
+}
 $out = & $co delegate -Agent antigravity -Role producer -Department production -Task "producer $Mode" -Prompt $task -TimeoutSec 900 2>&1 | ForEach-Object { "$_" }
 $code = $LASTEXITCODE
 $text = ($out -join "`n")
